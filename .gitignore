@@ -18,10 +18,11 @@ installed-files.txt
 db.sqlite3
 db.sqlite3-journal
 
-# --- Секреты и Конфигурация (КРИТИЧЕСНО) ---
+# --- Секреты и Конфигурация (КРИТИЧНО) ---
 .env
-.env.*
-!.env.example  # Оставляем пример файла для других разрабов
+.env*
+
+!.env.example
 
 # --- Docker ---
 .docker/
