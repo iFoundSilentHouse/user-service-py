@@ -17,7 +17,8 @@ urlpatterns = [
     path('auth/login/', LoginView.as_view(), name='login'),
     path('auth/logout/', LogoutView.as_view(), name='logout'),
     path('users/me/', UserMeView.as_view(), name='user-me'),
+    path('auth/profile/delete/', UserMeView.as_view(), name='user-delete'),
 
     # RBAC Admin API
-    path('admin-mgmt/', include(router.urls)),
+    path('auth/admin/', include(router.urls)),
 ]

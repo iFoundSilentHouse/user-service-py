@@ -1,3 +1,8 @@
+from datetime import datetime
+from django.utils import timezone
+
+import jwt
+from django.conf import settings
 from rest_framework import status, generics, permissions, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -47,12 +52,32 @@ class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        # request.auth содержит токен, который передал CustomJWTAuthentication
-        token = request.auth
-        if token:
-            BlacklistedToken.objects.get_or_create(token=token)
-            return Response({"detail": "Успешный выход."}, status=status.HTTP_200_OK)
-        return Response({"detail": "Токен не найден."}, status=status.HTTP_400_BAD_REQUEST)
+        auth_header = request.headers.get('Authorization')
+        if not auth_header:
+            return Response(status=status.HTTP_400_BAD_REQUEST)
+
+        token = auth_header.split(' ')[1]
+
+        # Нам нужно достать дату истечения из токена,
+        # чтобы знать, как долго его держать в черном списке
+        try:
+            # Если у тебя есть функция декодирования (например, в authentication.py)
+            # Допустим, она возвращает payload
+            from .authentication import decode_access_token
+            payload = decode_access_token(token)
+            expires_at = datetime.fromtimestamp(payload['exp'], tz=timezone.now())
+        except Exception:
+            # Фолбэк: если не удалось декодировать, ставим +24 часа (или по вкусу)
+            expires_at = timezone.now() + timezone.timedelta(hours=24)
+
+        # Передаем обязательные поля в defaults
+        BlacklistedToken.objects.get_or_create(
+            token=token,
+            user=request.user,  # Теперь user_id не будет null
+            defaults={'expires_at': expires_at}  # Теперь expires_at не будет null
+        )
+
+        return Response({"detail": "Successfully logged out."}, status=status.HTTP_200_OK)
 
 
 # 4. Профиль (PATCH и DELETE)
@@ -70,18 +95,26 @@ class UserMeView(APIView):
         return Response(serializer.data)
 
     def delete(self, request):
-        user = self.get_object()
-        token = request.auth
+        auth_header = request.headers.get('Authorization')
+        token = auth_header.split(' ')[1]
 
-        # Мягкое удаление
+        # Декодируем токен, чтобы узнать, когда он протухнет
+        decoded_token = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        exp_timestamp = decoded_token.get('exp')
+        expires_at = datetime.fromtimestamp(exp_timestamp, tz=timezone.now())
+
+        # Теперь передаем все нужные поля
+        BlacklistedToken.objects.get_or_create(
+            token=token,
+            user=request.user,  # Передаем юзера (он тоже обязателен!)
+            defaults={'expires_at': expires_at}
+        )
+
+        user = request.user
         user.is_active = False
         user.save()
 
-        # Инвалидация текущего токена
-        if token:
-            BlacklistedToken.objects.get_or_create(token=token)
-
-        return Response({"detail": "Аккаунт деактивирован."}, status=status.HTTP_204_NO_CONTENT)
+        return Response({"detail": "Аккаунт деактивирован"}, status=status.HTTP_204_NO_CONTENT)
 
 class RoleViewSet(viewsets.ModelViewSet):
     queryset = Role.objects.all()
