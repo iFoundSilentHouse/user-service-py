@@ -1,0 +1,52 @@
+# --- Python / Django ---
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+env/
+.venv/
+venv/
+bin/
+lib/
+develop-eggs/
+dist/
+eggs/
+installed-files.txt
+*.egg-info
+.installed.cfg
+*.egg
+db.sqlite3
+db.sqlite3-journal
+
+# --- Секреты и Конфигурация (КРИТИЧЕСНО) ---
+.env
+.env.*
+!.env.example  # Оставляем пример файла для других разрабов
+
+# --- Docker ---
+.docker/
+# Если ты используешь локальные пути для volumes, которые не должны быть в git
+postgres_data/
+
+# --- Статика и Медиа ---
+# В проде эти папки наполняются автоматически, в git они не нужны
+staticfiles/
+media/
+
+# --- IDE / Редакторы ---
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# --- Тесты и Отчеты ---
+.pytest_cache/
+.coverage
+htmlcov/
+nosetests.xml
+coverage.xml
+*.log
+
+# --- Личное ---
+plan/
